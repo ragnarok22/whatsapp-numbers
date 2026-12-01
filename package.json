@@ -18,28 +18,28 @@
     "test": "vitest run"
   },
   "dependencies": {
-    "@astrojs/check": "^0.9.9",
-    "@astrojs/react": "^5.0.5",
+    "@astrojs/check": "^0.9.12",
+    "@astrojs/react": "^5.0.7",
     "@tailwindcss/forms": "^0.5.11",
-    "@types/react": "^19.2.15",
-    "@types/react-dom": "^19.2.3",
-    "astro": "^7.4.7",
-    "react": "^19.2.6",
-    "react-dom": "^19.2.6",
-    "tailwindcss": "^4.3.0",
+    "@types/react": "^19.3.3",
+    "@types/react-dom": "^19.3.0",
+    "astro": "^7.4.13",
+    "react": "^19.3.1",
+    "react-dom": "^19.3.1",
+    "tailwindcss": "^4.3.5",
     "typescript": "^6.0.3"
   },
   "devDependencies": {
     "@eslint/js": "^10.0.1",
-    "@tailwindcss/vite": "^4.3.0",
-    "eslint": "^10.4.0",
+    "@tailwindcss/vite": "^4.3.5",
+    "eslint": "^10.16.0",
     "eslint-plugin-astro": "^1.7.0",
     "eslint-plugin-react-hooks": "^7.1.1",
-    "globals": "^17.6.0",
-    "prettier": "^3.8.3",
+    "globals": "^17.14.0",
+    "prettier": "^3.10.1",
     "prettier-plugin-astro": "^0.14.1",
-    "typescript-eslint": "^8.59.4",
-    "vitest": "^4.1.11"
+    "typescript-eslint": "^8.74.0",
+    "vitest": "^4.1.12"
   },
-  "packageManager": "pnpm@12.10.1+sha512.ba40a37eb1a370d60fea8c4cf1d364c13bcccef518e98ad2bcee954f539d38da37458e58261a3fa55e06523450ea0ffff9f497b135be41f2c15c1642bacace6c"
+  "packageManager": "pnpm@12.25.1+sha512.a6c677d7034d3d79af136f33db33cd6d4133d73fa565a06bd64a8f096d2537dd87a08d68e18ff377771ff51c18e2ec31be03b44670eb19e241890eae3aed016a"
 }
