@@ -1,82 +1,52 @@
-import { useEffect, useState } from "react";
+import { useEffect, useState, useSyncExternalStore } from "react";
+import {
+  countryFromLocales,
+  defaultCountry,
+  filterCountries,
+  findCountry,
+  type Country,
+} from "../lib/countries";
+import {
+  detectPhonePrefix,
+  formatWhatsappNumber,
+  parsePhoneNumber,
+  phoneDigits,
+} from "../lib/phone-number";
 
-interface CountryPrefix {
-  number: string;
-  country: string;
+function subscribeToBrowserLanguage(onChange: () => void) {
+  window.addEventListener("languagechange", onChange);
+  return () => window.removeEventListener("languagechange", onChange);
 }
 
-const countryPrefixes: CountryPrefix[] = [
-  {
-    number: "597",
-    country: "Suriname",
-  },
-  {
-    number: "1",
-    country: "USA",
-  },
-  {
-    number: "1",
-    country: "Canada",
-  },
-  {
-    number: "53",
-    country: "Cuba",
-  },
-  {
-    number: "549",
-    country: "Argentina",
-  },
-  {
-    number: "380",
-    country: "Ukraine",
-  },
-];
-
-function phoneDigits(value: string) {
-  return value.replace(/[^0-9]/g, "");
+function getBrowserCountry() {
+  return countryFromLocales([navigator.language, ...navigator.languages]);
 }
 
-export function parsePhoneNumber(rawPhone: string, countryCode: string) {
-  const digits = phoneDigits(rawPhone);
-  return digits.startsWith(countryCode)
-    ? digits.slice(countryCode.length)
-    : digits;
-}
-
-export function detectPhonePrefix(rawPhone: string, preferredCountry?: string) {
-  if (!rawPhone.trimStart().startsWith("+")) return null;
-
-  const digits = phoneDigits(rawPhone);
-  const match = countryPrefixes.find(
-    ({ number }) => digits.length > number.length && digits.startsWith(number),
-  );
-  if (!match) return null;
-
-  const country =
-    countryPrefixes.find(
-      (option) =>
-        option.country === preferredCountry && option.number === match.number,
-    ) ?? match;
-
-  return { country, phone: digits.slice(match.number.length) };
+function getServerCountry() {
+  return defaultCountry;
 }
 
 export default function WhatsappForm() {
-  const [selectedCountry, setSelectedCountry] = useState<CountryPrefix>(
-    countryPrefixes[0],
+  const browserCountry = useSyncExternalStore(
+    subscribeToBrowserLanguage,
+    getBrowserCountry,
+    getServerCountry,
   );
+  const [countryOverride, setSelectedCountry] = useState<Country>();
+  const selectedCountry = countryOverride ?? browserCountry;
+  const [countrySearch, setCountrySearch] = useState("");
+  const matchingCountries = filterCountries(countrySearch);
   const [phoneInput, setPhoneInput] = useState({
     value: "",
     prefixRemoved: false,
   });
 
-  const getWhatsappNumber = () => {
-    // Once the country code has been removed, keep all remaining digits.
-    const phone = phoneInput.prefixRemoved
-      ? phoneDigits(phoneInput.value)
-      : parsePhoneNumber(phoneInput.value, selectedCountry.number);
-    return `${selectedCountry.number}${phone}`;
-  };
+  const getWhatsappNumber = () =>
+    formatWhatsappNumber(
+      phoneInput.value,
+      selectedCountry,
+      phoneInput.prefixRemoved,
+    );
 
   const handleSubmit = (e: React.SyntheticEvent<HTMLFormElement>) => {
     e.preventDefault();
@@ -84,15 +54,13 @@ export default function WhatsappForm() {
   };
 
   const handleCountryChange = (e: React.ChangeEvent<HTMLSelectElement>) => {
-    setSelectedCountry(
-      countryPrefixes.find((item) => item.country === e.target.value) ??
-        countryPrefixes[0],
-    );
+    setSelectedCountry(findCountry(e.currentTarget.value));
+    setCountrySearch("");
   };
 
   const handlePhoneChange = (e: React.ChangeEvent<HTMLInputElement>) => {
     const value = e.currentTarget.value;
-    const detected = detectPhonePrefix(value, selectedCountry.country);
+    const detected = detectPhonePrefix(value, selectedCountry.region);
     if (detected) setSelectedCountry(detected.country);
 
     setPhoneInput({
@@ -113,7 +81,7 @@ export default function WhatsappForm() {
     const end = selectionEnd ?? start;
     const afterCaret = value.slice(end);
     const rawPhone = value.slice(0, start) + pasted + afterCaret;
-    const detected = detectPhonePrefix(rawPhone, selectedCountry.country);
+    const detected = detectPhonePrefix(rawPhone, selectedCountry.region);
     const cleaned = detected?.phone ?? phoneDigits(rawPhone);
     const replacesNumber = start === 0 && end === value.length;
 
@@ -158,8 +126,8 @@ export default function WhatsappForm() {
 
     const detected = detectPhonePrefix(phone);
     const number = detected
-      ? `${detected.country.number}${detected.phone}`
-      : `${countryPrefixes[0].number}${parsePhoneNumber(phone, countryPrefixes[0].number)}`;
+      ? formatWhatsappNumber(detected.phone, detected.country, true)
+      : `${defaultCountry.callingCode}${parsePhoneNumber(phone, defaultCountry.callingCode)}`;
     window.location.href = `https://wa.me/${number}`;
   }, []);
 
@@ -180,19 +148,42 @@ export default function WhatsappForm() {
           >
             Location
           </label>
+          <input
+            type="search"
+            aria-label="Filter countries"
+            placeholder="Search by country or calling code"
+            className="mt-2 block w-full rounded-md border-0 px-3 py-1.5 text-gray-900 ring-1 ring-inset ring-gray-300 placeholder:text-gray-400 focus:ring-2 focus:ring-primary/60 sm:text-sm sm:leading-6 dark:bg-gray-900 dark:text-gray-100 dark:ring-gray-500 dark:placeholder:text-gray-400 dark:focus:ring-primary"
+            value={countrySearch}
+            onChange={(e) => setCountrySearch(e.currentTarget.value)}
+            onKeyDown={(e) => {
+              if (e.key === "Enter") e.preventDefault();
+            }}
+          />
           <select
             id="location"
             name="location"
             className="mt-2 block w-full rounded-md border-0 py-1.5 pl-3 pr-10 text-gray-900 ring-1 ring-inset ring-gray-300 focus:ring-2 focus:ring-primary/60 sm:text-sm sm:leading-6 dark:bg-gray-900 dark:text-gray-100 dark:ring-gray-500 dark:focus:ring-primary"
             onChange={handleCountryChange}
-            value={selectedCountry.country}
+            value={selectedCountry.region}
           >
-            {countryPrefixes.map((item) => (
-              <option value={item.country} key={item.country}>
-                {item.country}
+            {!matchingCountries.includes(selectedCountry) && (
+              <optgroup label="Current selection">
+                <option value={selectedCountry.region}>
+                  {selectedCountry.name} (+{selectedCountry.callingCode})
+                </option>
+              </optgroup>
+            )}
+            {matchingCountries.map(({ region, name, callingCode }) => (
+              <option value={region} key={region}>
+                {name} (+{callingCode})
               </option>
             ))}
           </select>
+          <p role="status" className="text-sm text-gray-600 dark:text-gray-300">
+            {matchingCountries.length === 0
+              ? "No countries match your search."
+              : ""}
+          </p>
         </div>
 
         <div className="sm:col-span-3">
@@ -204,20 +195,25 @@ export default function WhatsappForm() {
           </label>
           <div className="mt-2 flex">
             <span className="inline-flex items-center px-3 text-sm text-gray-900 bg-gray-200 border border-r-0 border-gray-300 rounded-l-md dark:border-gray-500 dark:bg-gray-800 dark:text-gray-200">
-              +{selectedCountry.number}
+              +{selectedCountry.callingCode}
             </span>
             <input
               type="tel"
               name="phone-number"
               id="phone-number"
               autoComplete="tel"
-              className="flex-1 block w-full rounded-none rounded-r-md border-0 py-1.5 pl-1 text-gray-900 ring-1 ring-inset ring-gray-300 placeholder:text-gray-400 focus:ring-2 focus:ring-inset focus:ring-primary/60 sm:text-sm sm:leading-6 dark:bg-gray-900 dark:text-gray-100 dark:ring-gray-500 dark:placeholder:text-gray-400 dark:focus:ring-primary"
+              className="flex-1 block w-full min-w-0 rounded-none rounded-r-md border-0 py-1.5 pl-1 text-gray-900 ring-1 ring-inset ring-gray-300 placeholder:text-gray-400 focus:ring-2 focus:ring-inset focus:ring-primary/60 sm:text-sm sm:leading-6 dark:bg-gray-900 dark:text-gray-100 dark:ring-gray-500 dark:placeholder:text-gray-400 dark:focus:ring-primary"
               placeholder="Country code optional"
               value={phoneInput.value}
               onChange={handlePhoneChange}
               onPaste={handlePhonePaste}
             />
           </div>
+          {selectedCountry.region === "AR" && (
+            <p className="mt-1 text-sm text-gray-600 dark:text-gray-300">
+              Local numbers use Argentina’s mobile prefix (+54 9).
+            </p>
+          )}
         </div>
         <div className="flex gap-4">
           <button
