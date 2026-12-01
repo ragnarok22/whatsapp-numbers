@@ -19,7 +19,7 @@
   },
   "dependencies": {
     "@astrojs/check": "^0.9.12",
-    "@astrojs/react": "^5.0.7",
+    "@astrojs/react": "^7.1.9",
     "@tailwindcss/forms": "^0.5.11",
     "@types/react": "^19.3.3",
     "@types/react-dom": "^19.3.0",
@@ -33,13 +33,13 @@
     "@eslint/js": "^10.0.1",
     "@tailwindcss/vite": "^4.3.5",
     "eslint": "^10.16.0",
-    "eslint-plugin-astro": "^1.7.0",
+    "eslint-plugin-astro": "^3.2.3",
     "eslint-plugin-react-hooks": "^7.1.1",
     "globals": "^17.14.0",
     "prettier": "^3.10.1",
-    "prettier-plugin-astro": "^0.14.1",
+    "prettier-plugin-astro": "^1.1.2",
     "typescript-eslint": "^8.74.0",
-    "vitest": "^4.1.12"
+    "vitest": "^5.1.2"
   },
   "packageManager": "pnpm@12.25.1+sha512.a6c677d7034d3d79af136f33db33cd6d4133d73fa565a06bd64a8f096d2537dd87a08d68e18ff377771ff51c18e2ec31be03b44670eb19e241890eae3aed016a"
 }
