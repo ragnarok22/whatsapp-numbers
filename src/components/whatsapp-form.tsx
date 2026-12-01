@@ -102,6 +102,35 @@ export default function WhatsappForm() {
     });
   };
 
+  const handlePhonePaste = (e: React.ClipboardEvent<HTMLInputElement>) => {
+    const pasted = e.clipboardData.getData("text/plain");
+    if (!pasted) return;
+    e.preventDefault();
+
+    const input = e.currentTarget;
+    const { value, selectionStart, selectionEnd } = input;
+    const start = selectionStart ?? value.length;
+    const end = selectionEnd ?? start;
+    const afterCaret = value.slice(end);
+    const rawPhone = value.slice(0, start) + pasted + afterCaret;
+    const detected = detectPhonePrefix(rawPhone, selectedCountry.country);
+    const cleaned = detected?.phone ?? phoneDigits(rawPhone);
+    const replacesNumber = start === 0 && end === value.length;
+
+    if (detected) setSelectedCountry(detected.country);
+    setPhoneInput({
+      value: cleaned,
+      prefixRemoved:
+        detected !== null ||
+        (cleaned !== "" && !replacesNumber && phoneInput.prefixRemoved),
+    });
+
+    // Keep the caret after the pasted digits when editing part of a number.
+    input.value = cleaned;
+    const caret = Math.max(0, cleaned.length - phoneDigits(afterCaret).length);
+    input.setSelectionRange(caret, caret);
+  };
+
   const handleShare = async () => {
     if (phoneInput.value === "") {
       alert("Please enter a phone number");
@@ -186,6 +215,7 @@ export default function WhatsappForm() {
               placeholder="Country code optional"
               value={phoneInput.value}
               onChange={handlePhoneChange}
+              onPaste={handlePhonePaste}
             />
           </div>
         </div>
