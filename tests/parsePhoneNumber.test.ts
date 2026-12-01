@@ -2,7 +2,7 @@ import { describe, expect, it } from "vitest";
 import {
   detectPhonePrefix,
   parsePhoneNumber,
-} from "../src/components/WhatsappForm";
+} from "../src/components/whatsapp-form";
 
 describe("parsePhoneNumber", () => {
   it("strips non-numeric characters and the plus-prefixed country code", () => {
