@@ -4,10 +4,56 @@ import WhatsappForm from "../components/WhatsappForm.tsx";
 import "../styles/global.css";
 ---
 
-<html lang="en">
+<html
+  lang="en"
+  class="bg-white scheme-light dark:bg-gray-950 dark:text-gray-100 dark:scheme-dark"
+>
   <head>
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width" />
+    <script is:inline>
+      (() => {
+        const root = document.documentElement;
+        const systemTheme = window.matchMedia("(prefers-color-scheme: dark)");
+        let preference;
+
+        try {
+          preference = localStorage.getItem("theme");
+        } catch {
+          // Storage may be blocked; fall back to the system theme.
+        }
+
+        const applyTheme = () => {
+          const isDark =
+            preference === "dark" ||
+            (preference !== "light" && systemTheme.matches);
+          root.classList.toggle("dark", isDark);
+          document
+            .getElementById("theme-toggle")
+            ?.setAttribute("aria-pressed", String(isDark));
+        };
+
+        applyTheme();
+        systemTheme.addEventListener("change", applyTheme);
+
+        document.addEventListener("DOMContentLoaded", () => {
+          const toggle = document.getElementById("theme-toggle");
+          applyTheme();
+          toggle.hidden = false;
+
+          toggle.addEventListener("click", () => {
+            preference = root.classList.contains("dark") ? "light" : "dark";
+            applyTheme();
+
+            try {
+              localStorage.setItem("theme", preference);
+            } catch {
+              // Keep the chosen theme active on this page.
+            }
+          });
+        });
+      })();
+    </script>
     <meta name="generator" content={Astro.generator} />
     <link rel="apple-touch-icon" sizes="180x180" href="/apple-touch-icon.png" />
     <link rel="icon" type="image/png" sizes="32x32" href="/favicon-32x32.png" />
@@ -54,10 +100,44 @@ import "../styles/global.css";
 
     <title>WhatsApp Redirect</title>
   </head>
-  <body class="">
+  <body>
+    <button
+      id="theme-toggle"
+      type="button"
+      aria-label="Dark mode"
+      aria-pressed="false"
+      title="Dark mode"
+      hidden
+      class="absolute top-4 left-4 inline-flex size-11 items-center justify-center rounded-full border border-gray-300 bg-white text-gray-700 hover:bg-gray-100 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-gray-600 dark:border-gray-500 dark:bg-gray-900 dark:text-green-400 dark:hover:bg-gray-800 dark:focus-visible:outline-primary"
+    >
+      <svg
+        class="size-5 dark:hidden"
+        viewBox="0 0 24 24"
+        fill="none"
+        stroke="currentColor"
+        stroke-width="1.75"
+        stroke-linecap="round"
+        stroke-linejoin="round"
+        aria-hidden="true"
+      >
+        <path d="M20.9 13.4A9 9 0 0 1 10.6 3.1a9 9 0 1 0 10.3 10.3Z"></path>
+      </svg>
+      <svg
+        class="hidden size-5 dark:block"
+        viewBox="0 0 24 24"
+        fill="none"
+        stroke="currentColor"
+        stroke-width="1.75"
+        stroke-linecap="round"
+        aria-hidden="true"
+      >
+        <circle cx="12" cy="12" r="4"></circle>
+        <path d="M12 2v2m0 16v2M2 12h2m16 0h2M4.9 4.9l1.4 1.4m11.4 11.4 1.4 1.4m0-14.2-1.4 1.4M6.3 17.7l-1.4 1.4"></path>
+      </svg>
+    </button>
     <GitHub />
     <main class="container">
-      <section class="w-screen h-screen flex justify-center items-center">
+      <section class="w-screen min-h-screen flex justify-center items-center py-20">
         <WhatsappForm client:load />
       </section>
     </main>

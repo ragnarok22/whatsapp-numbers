@@ -5,7 +5,7 @@ interface CountryPrefix {
   country: string;
 }
 
-const prefix: CountryPrefix[] = [
+const countryPrefixes: CountryPrefix[] = [
   {
     number: "597",
     country: "Suriname",
@@ -13,6 +13,10 @@ const prefix: CountryPrefix[] = [
   {
     number: "1",
     country: "USA",
+  },
+  {
+    number: "1",
+    country: "Canada",
   },
   {
     number: "53",
@@ -28,68 +32,106 @@ const prefix: CountryPrefix[] = [
   },
 ];
 
+function phoneDigits(value: string) {
+  return value.replace(/[^0-9]/g, "");
+}
+
 export function parsePhoneNumber(rawPhone: string, countryCode: string) {
-  const digits = rawPhone.replace(/[^0-9]/g, "");
+  const digits = phoneDigits(rawPhone);
   return digits.startsWith(countryCode)
     ? digits.slice(countryCode.length)
     : digits;
 }
 
+export function detectPhonePrefix(rawPhone: string, preferredCountry?: string) {
+  if (!rawPhone.trimStart().startsWith("+")) return null;
+
+  const digits = phoneDigits(rawPhone);
+  const match = countryPrefixes.find(
+    ({ number }) => digits.length > number.length && digits.startsWith(number),
+  );
+  if (!match) return null;
+
+  const country =
+    countryPrefixes.find(
+      (option) =>
+        option.country === preferredCountry && option.number === match.number,
+    ) ?? match;
+
+  return { country, phone: digits.slice(match.number.length) };
+}
+
 export default function WhatsappForm() {
   const [selectedCountry, setSelectedCountry] = useState<CountryPrefix>(
-    prefix[0],
+    countryPrefixes[0],
   );
-  const [rawPhone, setRawPhone] = useState("");
+  const [phoneInput, setPhoneInput] = useState({
+    value: "",
+    prefixRemoved: false,
+  });
 
-  const parseSelectedPhone = (rawPhone: string) =>
-    parsePhoneNumber(rawPhone, selectedCountry.number);
-
-  const redirectToWhatsapp = (phone: string) => {
-    const url = `https://wa.me/${selectedCountry.number}${phone}`;
-    window.location.href = url;
+  const getWhatsappNumber = () => {
+    // Once the country code has been removed, keep all remaining digits.
+    const phone = phoneInput.prefixRemoved
+      ? phoneDigits(phoneInput.value)
+      : parsePhoneNumber(phoneInput.value, selectedCountry.number);
+    return `${selectedCountry.number}${phone}`;
   };
 
   const handleSubmit = (e: React.SyntheticEvent<HTMLFormElement>) => {
     e.preventDefault();
-    const phone = parseSelectedPhone(rawPhone);
-
-    redirectToWhatsapp(phone);
+    window.location.href = `https://wa.me/${getWhatsappNumber()}`;
   };
 
   const handleCountryChange = (e: React.ChangeEvent<HTMLSelectElement>) => {
     setSelectedCountry(
-      prefix.find((item) => item.number === e.target.value) || prefix[0],
+      countryPrefixes.find((item) => item.country === e.target.value) ??
+        countryPrefixes[0],
     );
   };
 
+  const handlePhoneChange = (e: React.ChangeEvent<HTMLInputElement>) => {
+    const value = e.currentTarget.value;
+    const detected = detectPhonePrefix(value, selectedCountry.country);
+    if (detected) setSelectedCountry(detected.country);
+
+    setPhoneInput({
+      value: detected?.phone ?? value,
+      prefixRemoved:
+        detected !== null || (value !== "" && phoneInput.prefixRemoved),
+    });
+  };
+
   const handleShare = async () => {
-    if (rawPhone === "") {
+    if (phoneInput.value === "") {
       alert("Please enter a phone number");
       return;
     }
-    const phone = parseSelectedPhone(rawPhone);
 
-    // retrieves the URL of the current page
-    const url = `${window.location.href}?phone=${encodeURIComponent(phone)}`;
+    const url = new URL(window.location.href);
+    url.searchParams.set("phone", `+${getWhatsappNumber()}`);
+    const shareData = { url: url.href };
 
-    const result = navigator.canShare({ url });
-    if (result) {
-      await navigator.share({ url });
+    if (navigator.canShare(shareData)) {
+      await navigator.share(shareData);
       return;
     }
 
     // copy to clipboard
-    await navigator.clipboard.writeText(url);
+    await navigator.clipboard.writeText(shareData.url);
   };
 
   useEffect(() => {
     const query = new URLSearchParams(window.location.search);
     const phone = query.get("phone");
 
-    if (phone) {
-      const parsed = parsePhoneNumber(phone, prefix[0].number);
-      window.location.href = `https://wa.me/${prefix[0].number}${parsed}`;
-    }
+    if (!phone) return;
+
+    const detected = detectPhonePrefix(phone);
+    const number = detected
+      ? `${detected.country.number}${detected.phone}`
+      : `${countryPrefixes[0].number}${parsePhoneNumber(phone, countryPrefixes[0].number)}`;
+    window.location.href = `https://wa.me/${number}`;
   }, []);
 
   return (
@@ -105,19 +147,19 @@ export default function WhatsappForm() {
         <div>
           <label
             htmlFor="location"
-            className="block text-sm font-medium leading-6 text-gray-900"
+            className="block text-sm font-medium leading-6 text-gray-900 dark:text-gray-100"
           >
             Location
           </label>
           <select
             id="location"
             name="location"
-            className="mt-2 block w-full rounded-md border-0 py-1.5 pl-3 pr-10 text-gray-900 ring-1 ring-inset ring-gray-300 focus:ring-2 focus:ring-primary/60 sm:text-sm sm:leading-6"
+            className="mt-2 block w-full rounded-md border-0 py-1.5 pl-3 pr-10 text-gray-900 ring-1 ring-inset ring-gray-300 focus:ring-2 focus:ring-primary/60 sm:text-sm sm:leading-6 dark:bg-gray-900 dark:text-gray-100 dark:ring-gray-500 dark:focus:ring-primary"
             onChange={handleCountryChange}
-            value={selectedCountry.number}
+            value={selectedCountry.country}
           >
-            {prefix.map((item) => (
-              <option value={item.number} key={item.number}>
+            {countryPrefixes.map((item) => (
+              <option value={item.country} key={item.country}>
                 {item.country}
               </option>
             ))}
@@ -127,12 +169,12 @@ export default function WhatsappForm() {
         <div className="sm:col-span-3">
           <label
             htmlFor="phone"
-            className="block text-sm font-medium leading-6 text-gray-900"
+            className="block text-sm font-medium leading-6 text-gray-900 dark:text-gray-100"
           >
             Phone number
           </label>
           <div className="mt-2 flex">
-            <span className="inline-flex items-center px-3 text-sm text-gray-900 bg-gray-200 border border-r-0 border-gray-300 rounded-l-md">
+            <span className="inline-flex items-center px-3 text-sm text-gray-900 bg-gray-200 border border-r-0 border-gray-300 rounded-l-md dark:border-gray-500 dark:bg-gray-800 dark:text-gray-200">
               +{selectedCountry.number}
             </span>
             <input
@@ -140,24 +182,24 @@ export default function WhatsappForm() {
               name="phone-number"
               id="phone-number"
               autoComplete="tel"
-              className="flex-1 block w-full rounded-none rounded-r-md border-0 py-1.5 pl-1 text-gray-900 ring-1 ring-inset ring-gray-300 placeholder:text-gray-400 focus:ring-2 focus:ring-inset focus:ring-primary/60 sm:text-sm sm:leading-6"
+              className="flex-1 block w-full rounded-none rounded-r-md border-0 py-1.5 pl-1 text-gray-900 ring-1 ring-inset ring-gray-300 placeholder:text-gray-400 focus:ring-2 focus:ring-inset focus:ring-primary/60 sm:text-sm sm:leading-6 dark:bg-gray-900 dark:text-gray-100 dark:ring-gray-500 dark:placeholder:text-gray-400 dark:focus:ring-primary"
               placeholder="Phone number"
-              value={rawPhone}
-              onChange={(e) => setRawPhone(e.target.value)}
+              value={phoneInput.value}
+              onChange={handlePhoneChange}
             />
           </div>
         </div>
         <div className="flex gap-4">
           <button
             type="button"
-            className="w-2/3 rounded-md bg-slate-500 px-3 py-2 text-sm font-semibold text-white shadow-sm hover:bg-primary/80 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary/60"
+            className="w-2/3 rounded-md bg-slate-500 px-3 py-2 text-sm font-semibold text-white shadow-sm hover:bg-primary/80 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary/60 dark:bg-gray-700 dark:inset-ring dark:inset-ring-gray-500 dark:hover:bg-gray-600 dark:focus-visible:outline-primary"
             onClick={handleShare}
           >
             Share
           </button>
           <button
             type="submit"
-            className="w-full rounded-md bg-primary px-3 py-2 text-sm font-semibold text-white shadow-sm hover:bg-primary/80 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary/60"
+            className="w-full rounded-md bg-primary px-3 py-2 text-sm font-semibold text-white shadow-sm hover:bg-primary/80 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary/60 dark:text-gray-950 dark:hover:bg-green-400 dark:focus-visible:outline-primary"
           >
             Go
           </button>

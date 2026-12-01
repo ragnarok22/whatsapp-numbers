@@ -1,5 +1,6 @@
 @import "tailwindcss";
 @plugin "@tailwindcss/forms";
+@custom-variant dark (&:where(.dark, .dark *));
 
 @theme {
   --color-primary: #25d366;
