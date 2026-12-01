@@ -168,7 +168,7 @@ export default function WhatsappForm() {
 
         <div className="sm:col-span-3">
           <label
-            htmlFor="phone"
+            htmlFor="phone-number"
             className="block text-sm font-medium leading-6 text-gray-900 dark:text-gray-100"
           >
             Phone number
@@ -183,7 +183,7 @@ export default function WhatsappForm() {
               id="phone-number"
               autoComplete="tel"
               className="flex-1 block w-full rounded-none rounded-r-md border-0 py-1.5 pl-1 text-gray-900 ring-1 ring-inset ring-gray-300 placeholder:text-gray-400 focus:ring-2 focus:ring-inset focus:ring-primary/60 sm:text-sm sm:leading-6 dark:bg-gray-900 dark:text-gray-100 dark:ring-gray-500 dark:placeholder:text-gray-400 dark:focus:ring-primary"
-              placeholder="Phone number"
+              placeholder="Country code optional"
               value={phoneInput.value}
               onChange={handlePhoneChange}
             />
