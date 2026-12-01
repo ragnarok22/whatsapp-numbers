@@ -1,4 +1,4 @@
-const CACHE_NAME = "whatsapp-pwa-cache-v3";
+const CACHE_NAME = "whatsapp-pwa-cache-v4";
 const OFFLINE_URLS = ["/", "/manifest.json"];
 
 self.addEventListener("install", (event) => {

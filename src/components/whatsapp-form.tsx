@@ -2,8 +2,6 @@ import { useEffect, useState, useSyncExternalStore } from "react";
 import {
   countryFromLocales,
   defaultCountry,
-  filterCountries,
-  findCountry,
   type Country,
 } from "../lib/countries";
 import {
@@ -12,6 +10,7 @@ import {
   parsePhoneNumber,
   phoneDigits,
 } from "../lib/phone-number";
+import CountryCombobox from "./country-combobox";
 
 function subscribeToBrowserLanguage(onChange: () => void) {
   window.addEventListener("languagechange", onChange);
@@ -34,8 +33,6 @@ export default function WhatsappForm() {
   );
   const [countryOverride, setSelectedCountry] = useState<Country>();
   const selectedCountry = countryOverride ?? browserCountry;
-  const [countrySearch, setCountrySearch] = useState("");
-  const matchingCountries = filterCountries(countrySearch);
   const [phoneInput, setPhoneInput] = useState({
     value: "",
     prefixRemoved: false,
@@ -51,11 +48,6 @@ export default function WhatsappForm() {
   const handleSubmit = (e: React.SyntheticEvent<HTMLFormElement>) => {
     e.preventDefault();
     window.location.href = `https://wa.me/${getWhatsappNumber()}`;
-  };
-
-  const handleCountryChange = (e: React.ChangeEvent<HTMLSelectElement>) => {
-    setSelectedCountry(findCountry(e.currentTarget.value));
-    setCountrySearch("");
   };
 
   const handlePhoneChange = (e: React.ChangeEvent<HTMLInputElement>) => {
@@ -141,50 +133,10 @@ export default function WhatsappForm() {
         action="post"
         onSubmit={handleSubmit}
       >
-        <div>
-          <label
-            htmlFor="location"
-            className="block text-sm font-medium leading-6 text-gray-900 dark:text-gray-100"
-          >
-            Location
-          </label>
-          <input
-            type="search"
-            aria-label="Filter countries"
-            placeholder="Search by country or calling code"
-            className="mt-2 block w-full rounded-md border-0 px-3 py-1.5 text-gray-900 ring-1 ring-inset ring-gray-300 placeholder:text-gray-400 focus:ring-2 focus:ring-primary/60 sm:text-sm sm:leading-6 dark:bg-gray-900 dark:text-gray-100 dark:ring-gray-500 dark:placeholder:text-gray-400 dark:focus:ring-primary"
-            value={countrySearch}
-            onChange={(e) => setCountrySearch(e.currentTarget.value)}
-            onKeyDown={(e) => {
-              if (e.key === "Enter") e.preventDefault();
-            }}
-          />
-          <select
-            id="location"
-            name="location"
-            className="mt-2 block w-full rounded-md border-0 py-1.5 pl-3 pr-10 text-gray-900 ring-1 ring-inset ring-gray-300 focus:ring-2 focus:ring-primary/60 sm:text-sm sm:leading-6 dark:bg-gray-900 dark:text-gray-100 dark:ring-gray-500 dark:focus:ring-primary"
-            onChange={handleCountryChange}
-            value={selectedCountry.region}
-          >
-            {!matchingCountries.includes(selectedCountry) && (
-              <optgroup label="Current selection">
-                <option value={selectedCountry.region}>
-                  {selectedCountry.name} (+{selectedCountry.callingCode})
-                </option>
-              </optgroup>
-            )}
-            {matchingCountries.map(({ region, name, callingCode }) => (
-              <option value={region} key={region}>
-                {name} (+{callingCode})
-              </option>
-            ))}
-          </select>
-          <p role="status" className="text-sm text-gray-600 dark:text-gray-300">
-            {matchingCountries.length === 0
-              ? "No countries match your search."
-              : ""}
-          </p>
-        </div>
+        <CountryCombobox
+          value={selectedCountry}
+          onValueChange={setSelectedCountry}
+        />
 
         <div className="sm:col-span-3">
           <label
